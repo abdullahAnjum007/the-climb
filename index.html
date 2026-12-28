@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abdullah Anjum - The Climb</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b1424;color:#eef4ff;font:15px/1.55 system-ui,sans-serif}
+canvas{display:block;touch-action:none}a{color:#5ff0c0}
+#hud{position:fixed;left:12px;right:12px;top:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:flex-start;pointer-events:none}
+#hud>*{pointer-events:auto}.box{background:#08101ccc;border:1px solid #2a3b58;border-radius:10px;padding:8px 12px}
+#name b{display:block;font-size:1.05rem}#name span,#stat{font:12px ui-monospace,monospace;color:#9fb0c9}
+nav{display:flex;flex-wrap:wrap;gap:6px}button{font:600 13px system-ui;color:#eef4ff;background:#08101cdd;border:1px solid #2a3b58;border-radius:8px;padding:8px 11px;cursor:pointer}
+button[aria-current=true]{border-color:#5ff0c0;color:#5ff0c0}
+#panel{position:fixed;right:14px;top:110px;width:360px;max-height:calc(100% - 210px);overflow:auto;background:#08101ceb;border:1px solid #5ff0c0;border-radius:14px;padding:18px}
+#panel[hidden]{display:none}#panel h2{margin:0 0 8px;font-size:1.3rem}#panel h3{margin:14px 0 2px;font-size:1rem}#panel p{margin:4px 0;color:#c4d0e4}#x{float:right}
+#pad{position:fixed;bottom:16px;left:12px;display:flex;gap:8px}#pad button{font-size:16px;padding:14px 20px;user-select:none;-webkit-user-select:none;touch-action:none}
+#hint{position:fixed;bottom:22px;right:14px;font:12px ui-monospace,monospace;color:#dbe6fb;text-shadow:0 1px 3px #000}
+@media(max-width:720px){#panel{left:10px;right:10px;width:auto;top:auto;bottom:86px;max-height:42%}#hint{display:none}nav button{padding:6px 8px;font-size:12px}}
+</style>
+</head>
+<body>
+<div id="hud"><div class="box" id="name"><b>Abdullah Anjum</b><span>React Native Developer</span><br><span id="stat"></span></div><nav id="menu" aria-label="Camps"></nav></div>
+<div id="panel" aria-live="polite"></div>
+<div id="pad"><button id="up">▲ Climb</button><button id="down">▼ Back</button><button id="jump">Jump</button></div>
+<div id="hint">Hold ↑ / W or scroll · Space to jump · drag to look around</div>
+
+<template data-name="Base camp">
+<h2>Base camp</h2><p>Hi, I am Abdullah. 3+ years in React Native, also shipping on web, macOS and Windows, and building with Flutter and on-device AI.</p>
+<p>Hold <b>Climb</b> to go up. Each flag opens a new part of my story.</p>
+</template>
+<template data-name="Problems">
+<h2>Camp 1 · Problems I took on</h2>
+<h3>“So... who owes whom?”</h3><p>Trip Expense Splitter (built): records who paid for what on a group trip.</p>
+<h3>“My photo looks nothing like what I saw.”</h3><p>AI Camera (in progress): heavier post-processing for a dedicated-camera look, plus cinematic mode and horizon lock.</p>
+<h3>“AI editing, without the cloud.”</h3><p>AI Image Editor (in progress): FLUX.2 klein running on the device.</p>
+<h3>“Two hours of video, I need 40 seconds.”</h3><p>Clip Finder (idea): find key moments and trim them, for videos you own or may use.</p>
+</template>
+<template data-name="Experience">
+<h2>Camp 2 · Experience</h2>
+<h3>Xtecsoft · 2025 to now</h3><p>ioMoVo mobile app and Final Cut Pro extension, with local AI for images and text. <a href="https://play.google.com/store/apps/details?id=app.eudemonia.sacredhours" target="_blank" rel="noopener">Sacred Hours</a>, sole developer.</p>
+<h3>Infiniti Software Solutions · 2024 to 2025</h3><p>Cross-platform apps with real-time GPS tracking and activity monitoring.</p>
+<h3>HNH Tech and Solution · 2023 to 2024</h3><p>React Native apps for e-commerce and booking.</p>
+<h3>Also shipped</h3><p>SSTrack: apps for performance tracking.</p>
+</template>
+<template data-name="Skills">
+<h2>Camp 3 · Skills</h2>
+<h3>Using AI to move faster</h3><p>AI-assisted development, problem solving and engineering new software. Learning something new every week.</p>
+<h3>Tools</h3><p>React Native, Expo, Flutter, TypeScript, Python, Node.js, Firebase, Electron, local AI models, Claude API.</p>
+<h3>Education</h3><p>BS Computer Science, FUUAST. Data science courses.</p>
+<h3>Behind the camera</h3><p>Photography and videography, posted on Instagram.</p>
+</template>
+<template data-name="Summit">
+<h2>Summit · You made it</h2><p>Have an app to build or a problem to solve?</p>
+<p><a href="mailto:abdullahofficial2050@gmail.com">abdullahofficial2050@gmail.com</a></p>
+<p><a href="https://github.com/abdullahAnjum007">github.com/abdullahAnjum007</a></p>
+<p><a href="https://www.linkedin.com/in/abdullah-anjum-dev/">linkedin.com/in/abdullah-anjum-dev</a></p>
+</template>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T=[...document.querySelectorAll('template')],AT=[0,.25,.5,.75,1];
+const panel=document.getElementById('panel'),menu=document.getElementById('menu'),stat=document.getElementById('stat');
+let t=0,goal=null,open=-1,closed=-1,seen=new Set([0]),yaw=0,jy=0,vy=0,walk=0,dir=1;
+const held={up:0,down:0};
+function show(i){if(i===open)return;open=i;panel.hidden=i<0;if(i>=0){panel.innerHTML='<button id="x" aria-label="Close">✕</button>'+T[i].innerHTML;panel.scrollTop=0;document.getElementById('x').onclick=()=>{closed=i;show(-1)}}
+[...menu.children].forEach((b,k)=>b.setAttribute('aria-current',k===i))}
+T.forEach((tp,i)=>{const b=document.createElement('button');b.textContent=tp.dataset.name;b.onclick=()=>{goal=AT[i];closed=-1;b.blur()};menu.appendChild(b)});
+show(0);
+function jump(){if(jy===0)vy=7}
+const keys={ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down'};
+addEventListener('keydown',e=>{if(keys[e.key]){held[keys[e.key]]=1;goal=null;e.preventDefault()}if(e.code==='Space'){jump();e.preventDefault()}});
+addEventListener('keyup',e=>{if(keys[e.key])held[keys[e.key]]=0});
+addEventListener('blur',()=>held.up=held.down=0);
+for(const id of['up','down']){const b=document.getElementById(id);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);held[id]=1;goal=null};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>held[id]=0;b.oncontextmenu=e=>e.preventDefault()}
+document.getElementById('jump').onclick=jump;
+
+function fallback(){document.getElementById('pad').hidden=true;document.getElementById('hint').hidden=true;menu.hidden=true;panel.hidden=false;panel.innerHTML=T.map(x=>x.innerHTML).join('<hr>')}
+let renderer;try{renderer=new THREE.WebGLRenderer({antialias:true})}catch(e){fallback()}
+if(renderer){
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(58,1,.1,600);
+scene.background=new THREE.Color(0x16294a);scene.fog=new THREE.Fog(0x16294a,45,170);
+function size(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?72:58;cam.updateProjectionMatrix()}size();addEventListener('resize',size);
+scene.add(new THREE.HemisphereLight(0xbcd4ff,0x34405a,.85));const sun=new THREE.DirectionalLight(0xffd9a8,.9);sun.position.set(40,60,30);scene.add(sun);
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const H=60,R=34,TURNS=2.25;
+const surf=y=>R*(1-y/(H*1.04));
+const M=c=>new THREE.MeshLambertMaterial({color:c,flatShading:true});
+const add=(g,m,p=scene)=>{const o=new THREE.Mesh(g,m);p.add(o);return o};
+// mountain
+let g=new THREE.ConeGeometry(R,H*1.04,44,30,true).toNonIndexed();
+const P=g.attributes.position,col=[],moved={};
+for(let i=0;i<P.count;i++){let x=P.getX(i),y=P.getY(i),z=P.getZ(i);const k=[x,y,z].map(v=>v.toFixed(2)).join();
+ if(!moved[k]){const f=y>H*.5?1:1-rnd()*.13;moved[k]=[x*f,y,z*f]}P.setXYZ(i,...moved[k])}
+for(let i=0;i<P.count;i+=3){const h=(P.getY(i)+P.getY(i+1)+P.getY(i+2))/3+H*.52,c=new THREE.Color(h>H*.66+rnd()*6?0xeef4ff:h>H*.22+rnd()*6?0x5b6680:0x2f5147);c.offsetHSL(0,0,(rnd()-.5)*.06);for(let j=0;j<3;j++)col.push(c.r,c.g,c.b)}
+g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
+add(g,new THREE.MeshLambertMaterial({vertexColors:true,flatShading:true,side:THREE.DoubleSide})).position.y=H*.52;
+add(new THREE.CircleGeometry(140,48),M(0x27453f)).rotation.x=-Math.PI/2;
+// path
+const ang=u=>u*TURNS*Math.PI*2;
+const at=(u,off=1)=>{const y=u*H+.6,r=surf(u*H)+off,a=ang(u);return new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r)};
+const v=[],N=420;
+for(let i=0;i<N;i++){const a=i/N,b=(i+1)/N,q=[at(a,-2.5),at(a,2.6),at(b,2.6),at(b,-2.5)];for(const k of[0,1,2,0,2,3])v.push(q[k].x,q[k].y-.05,q[k].z)}
+const rg=new THREE.BufferGeometry();rg.setAttribute('position',new THREE.Float32BufferAttribute(v,3));rg.computeVertexNormals();
+add(rg,new THREE.MeshLambertMaterial({color:0xc9b79a,flatShading:true,side:THREE.DoubleSide}));
+for(let i=3;i<N;i+=4){const p=at(i/N,2.4),s=add(new THREE.DodecahedronGeometry(.25+rnd()*.25),M(0x8b93a6));s.position.copy(p)}
+function tree(x,y,z,s){const gr=new THREE.Group();add(new THREE.CylinderGeometry(.15,.2,.8,5),M(0x5a3d2b),gr).position.y=.4;
+ for(let k=0;k<3;k++)add(new THREE.ConeGeometry(1-.22*k,1.3,6),M(0x1f6b4f),gr).position.y=1.2+k*.65;gr.position.set(x,y,z);gr.scale.setScalar(s);scene.add(gr)}
+for(let i=0;i<170;i++){const a=rnd()*6.283,r=R+2+rnd()*55;tree(Math.cos(a)*r,0,Math.sin(a)*r,.8+rnd()*1.4)}
+for(let i=0;i<22;i++){const a=i/22*6.283,h=14+rnd()*24;const m=add(new THREE.ConeGeometry(16+rnd()*10,h,6),M(0x2b3d63));m.position.set(Math.cos(a)*130,h/2,Math.sin(a)*130)}
+// camps
+const flags=[];
+function label(text){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='#08101c';x.fillRect(0,0,512,128);x.strokeStyle='#5ff0c0';x.lineWidth=8;x.strokeRect(4,4,504,120);x.fillStyle='#fff';x.font='bold 58px system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,68);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(4,1,1);return s}
+AT.forEach((u,i)=>{const p=i===4?new THREE.Vector3(0,H*1.04,0):at(u,-.9),gr=new THREE.Group();gr.position.copy(p);scene.add(gr);
+ add(new THREE.CylinderGeometry(.08,.08,4,6),M(0xdddddd),gr).position.y=2;
+ const f=add(new THREE.BoxGeometry(1.5,.9,.08),M(0xff6b4a),gr);f.position.set(.8,3.4,0);flags.push(f);
+ const l=label(T[i].dataset.name);l.position.y=5;gr.add(l);
+ if(i<4){const tent=add(new THREE.ConeGeometry(1.1,1.4,4),M(0xffb347),gr);const q=at(Math.min(u+.012,1),-1.2).sub(p);tent.position.set(q.x,q.y+.7,q.z)}});
+// hiker
+const hero=new THREE.Group();scene.add(hero);const body=new THREE.Group();hero.add(body);
+const box=(w,h,d,c,x,y,z,par=body)=>{const m=add(new THREE.BoxGeometry(w,h,d),M(c),par);m.position.set(x,y,z);return m};
+box(.8,.9,.45,0x2fbf94,0,1.35,0);box(.5,.5,.5,0xe0a878,0,2.08,0);box(.56,.2,.56,0x222a3a,0,2.36,0);box(.6,.75,.35,0xff6b4a,0,1.4,-.42);
+const limb=(x,y,c,len,w)=>{const j=new THREE.Group();j.position.set(x,y,0);body.add(j);box(w,len,w,c,0,-len/2,0,j);return j};
+const legs=[limb(-.22,.9,0x1d2a44,.9,.3),limb(.22,.9,0x1d2a44,.9,.3)],arms=[limb(-.54,1.75,0x2fbf94,.8,.22),limb(.54,1.75,0x2fbf94,.8,.22)];
+// snow
+const n=900,sn=new Float32Array(n*3);for(let i=0;i<n;i++){sn[i*3]=(rnd()-.5)*50;sn[i*3+1]=rnd()*30;sn[i*3+2]=(rnd()-.5)*50}
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sn,3));
+const snow=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.13,transparent:true,opacity:.85}));scene.add(snow);
+// look + scroll
+let drag=null;const el=renderer.domElement;
+el.onpointerdown=e=>{drag=e.clientX;el.setPointerCapture(e.pointerId)};el.onpointermove=e=>{if(drag!==null){yaw=Math.max(-1.3,Math.min(1.3,yaw-(e.clientX-drag)*.006));drag=e.clientX}};el.onpointerup=el.onpointercancel=()=>drag=null;
+let push=0;el.addEventListener('wheel',e=>{push=Math.max(-.08,Math.min(.08,push-e.deltaY*-.00012));goal=null;e.preventDefault()},{passive:false});
+const eye=new THREE.Vector3(),look=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);let first=true,last=performance.now();
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;const before=t;
+ if(goal!==null){const d=goal-t;t+=Math.sign(d)*Math.min(Math.abs(d),dt*(reduce?5:.3));if(Math.abs(goal-t)<1e-4)goal=null}
+ else{t+=(held.up-held.down)*dt*.05;const s=push*Math.min(1,dt*6);t+=s;push-=s}
+ t=Math.max(0,Math.min(1,t));
+ const moving=Math.abs(t-before)>1e-5;if(moving){dir=Math.sign(t-before);walk+=dt*11}
+ vy-=20*dt;jy=Math.max(0,jy+vy*dt);if(jy===0)vy=0;
+ const top=Math.max(0,(t-.97)/.03),p=at(t,.9).lerp(new THREE.Vector3(0,H*1.04,0),top);
+ hero.position.copy(p);hero.position.y+=jy;
+ const fwd=at(Math.min(1,t+.004),.9).sub(at(Math.max(0,t-.004),.9)).setY(0).normalize();
+ body.rotation.y=Math.atan2(fwd.x*dir,fwd.z*dir);
+ const sw=moving?Math.sin(walk)*.7:0;legs[0].rotation.x=sw;legs[1].rotation.x=-sw;arms[0].rotation.x=-sw;arms[1].rotation.x=sw;
+ const out=new THREE.Vector3(Math.cos(ang(t)),0,Math.sin(ang(t)));
+ const want=out.clone().multiplyScalar(10).addScaledVector(fwd,-6).applyAxisAngle(up,yaw).add(p);want.y+=5.5;
+ const see=p.clone().addScaledVector(fwd,2);see.y+=2.2;
+ if(first){eye.copy(want);look.copy(see);first=false}else{const k=1-Math.exp(-dt*(goal!==null?9:5));eye.lerp(want,k);look.lerp(see,k)}
+ cam.position.copy(eye);cam.lookAt(look);
+ snow.position.set(p.x,p.y-10,p.z);if(!reduce){for(let i=0;i<n;i++){sn[i*3+1]-=dt*2;if(sn[i*3+1]<0)sn[i*3+1]=30}sg.attributes.position.needsUpdate=true}
+ let near=AT.findIndex(a=>Math.abs(a-t)<.035);if(near!==closed)closed=-1;
+ if(near>=0){seen.add(near);flags[near].material.color.set(0x5ff0c0)}
+ show(near===closed?-1:near);
+ stat.textContent='Altitude '+Math.round(1200+t*3800)+' m · Camps '+seen.size+'/5';
+ renderer.render(scene,cam);requestAnimationFrame(frame)}
+const start=d=>{if(d&&d.t>=0){t=d.t;(d.seen||[]).forEach(i=>{seen.add(i);flags[i].material.color.set(0x5ff0c0)})}requestAnimationFrame(frame)};
+const h=window.claude&&window.claude.hot;if(h&&h.snapshot)h.snapshot(()=>({t,seen:[...seen]}));
+if(h&&h.ready)h.ready(start);else start(h&&h.data);
+}
+</script>
+</body>
+</html>
